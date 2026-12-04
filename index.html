@@ -352,7 +352,8 @@ window.onTab=async t=>{
     if(!PL){try{const u=await rpc('get_video');if(u){loadVideo(u,false);setTimeout(()=>send('hello'),2500)}}catch(e){}}
   }else cch.untrack();
 };
-$('#load').onclick=()=>{const u=$('#url').value.trim();if(u)loadVideo(u,true)};
+const fixUrl=u=>/dropbox\.com/.test(u)?u.replace(/dl=0/,'raw=1'):u;
+$('#load').onclick=()=>{const u=fixUrl($('#url').value.trim());if(u)loadVideo(u,true)};
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;killPlayer();scr.innerHTML='<video controls playsinline></video>';const v=scr.firstChild;v.src=URL.createObjectURL(f);bindVideo(v);send('file',{n:f.name});msg('Файл відкрито. Натисни «Транслювати» або попроси партнера обрати такий самий файл.')};
 $('#lights').onclick=()=>{const on=document.body.classList.toggle('dark-on');$('#lights').textContent=on?'Увімкнути світло':'Вимкнути світло'};
 window.react=em=>{window.localReact(em);send('react',{e:em})};
@@ -361,7 +362,7 @@ let pc=null,castStream=null,casting=false,iceQ=[];
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}].concat(cfg.turn?[cfg.turn]:[])};
 function closePC(){if(pc){try{pc.close()}catch(e){}pc=null}iceQ=[]}
 function newPC(){
-  closePC();pc=new RTCPeerConnection(ICE);
+  const q=iceQ;closePC();iceQ=q;pc=new RTCPeerConnection(ICE);
   pc.onicecandidate=e=>{if(e.candidate)send('ice',{c:e.candidate})};
   pc.onconnectionstatechange=()=>{if(!pc)return;if(pc.connectionState==='connected')msg('');if(pc.connectionState==='failed')msg('Не вдалося з’єднатись напряму. Можливо, потрібен TURN-сервер.')};
   return pc;
@@ -380,23 +381,33 @@ function stopCast(){casting=false;castStream=null;closePC();$('#castBtn').textCo
 $('#castBtn').onclick=()=>casting?stopCast():startCast();
 async function hostOffer(){
   if(!casting||!castStream)return;
-  const go=async()=>{
-    const p=newPC();castStream.getTracks().forEach(t=>p.addTrack(t,castStream));
-    const o=await p.createOffer();await p.setLocalDescription(o);send('sdp',{type:o.type,sdp:o.sdp});
-  };
-  if(castStream.getTracks().length)go();
-  else{msg('Натисни ▶ на відео, щоб почати трансляцію.');const v=PL&&PL.el;if(v)v.addEventListener('playing',go,{once:true})}
+  const v=PL&&PL.el;
+  for(let i=0;i<40&&!castStream.getVideoTracks().length;i++){
+    if(i===0)msg('Натисни ▶ на відео, щоб почати трансляцію.');
+    if(v&&v.paused&&i===2)v.play().catch(()=>{});
+    await new Promise(r=>setTimeout(r,300));
+  }
+  if(!castStream.getVideoTracks().length){msg('Відеодоріжки немає. Можливо, формат не підтримується (спробуй .mp4 із кодеком H.264).');return}
+  const p=newPC();
+  castStream.getTracks().forEach(t=>{if(t.kind==='video')t.contentHint='motion';p.addTrack(t,castStream)});
+  const o=await p.createOffer();await p.setLocalDescription(o);send('sdp',{type:o.type,sdp:o.sdp});
+  try{const sn=p.getSenders().find(x=>x.track&&x.track.kind==='video');
+    if(sn){const pr=sn.getParameters();pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];
+      pr.encodings[0].maxBitrate=2500000;if(v&&v.videoHeight>720)pr.encodings[0].scaleResolutionDownBy=v.videoHeight/720;await sn.setParameters(pr)}}catch(e){}
+  msg('');
 }
 async function onSdp(d){
   if(d.type==='offer'){
     const p=newPC();
-    p.ontrack=e=>{const v=scr.querySelector('video');if(v){v.srcObject=e.streams[0];v.play().catch(()=>msg('Натисни на відео, щоб увімкнути.'))}};
+    p.ontrack=e=>{const v=scr.querySelector('video');if(!v)return;v.srcObject=e.streams[0];v.play().catch(()=>{});
+      if(e.track.kind==='video'){msg('🔇 Торкнись відео, щоб увімкнути звук.');setTimeout(()=>{if(!v.videoWidth)msg('Картинка не прийшла. Хай ведучий натисне ▶ на відео або перезапустить трансляцію.')},5000)}};
     await p.setRemoteDescription(d);flushIce();
     const a=await p.createAnswer();await p.setLocalDescription(a);send('sdp',{type:a.type,sdp:a.sdp});
   }else if(d.type==='answer'&&pc){await pc.setRemoteDescription(d);flushIce()}
 }
 $('#joinCast').onclick=()=>{
-  killPlayer();scr.innerHTML='<video autoplay playsinline></video>';
+  killPlayer();scr.innerHTML='<video autoplay playsinline muted></video>';
+  const cv2=scr.firstChild;cv2.onclick=()=>{cv2.muted=false;cv2.play().catch(()=>{});msg('')};
   msg('З’єднуємось…');send('cast-join');
 };
 /* watchlist */
