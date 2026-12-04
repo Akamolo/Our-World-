@@ -156,10 +156,10 @@ body.dark-on canvas#fx{opacity:.15}
       <h2 style="font-size:16px;margin-bottom:6px">Спільний кінозал</h2>
       <p class="dim" style="margin:0 0 8px;font-size:14px">Встав посилання на YouTube або .mp4, або обери файл з пристрою.</p>
       <input class="t" id="url" placeholder="https://youtube.com/watch?v=…">
-      <div class="row" style="justify-content:flex-start"><button class="btn" id="load">Запустити</button><label class="btn" style="display:inline-block">Файл<input type="file" id="file" accept="video/*" hidden></label><button class="btn" id="lights">Вимкнути світло</button></div>
+      <div class="row" style="justify-content:flex-start"><button class="btn" id="load">Запустити</button><label class="btn" style="display:inline-block">Файл<input type="file" id="file" accept="video/*" hidden></label><button class="btn" id="castBtn">📡 Транслювати</button><button class="btn" id="lights">Вимкнути світло</button></div>
     </div>
     <div class="card" id="stage"><div id="screen"></div><p id="cinMsg" class="dim" style="font-size:13px;margin:8px 0 0"></p>
-      <div class="row" style="margin-top:12px"><button class="btn" id="fs">⛶ На весь екран</button><span class="dim" id="online" style="font-size:13px">○ відкрий кіно, щоб побачити онлайн</span><button class="btn" onclick="react('❤️')">❤️</button><button class="btn" onclick="react('🔥')">🔥</button><button class="btn" onclick="react('😂')">😂</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="joinCast" style="display:none">▶ Дивитись трансляцію</button><button class="btn" id="fs">⛶ На весь екран</button><span class="dim" id="online" style="font-size:13px">○ відкрий кіно, щоб побачити онлайн</span><button class="btn" onclick="react('❤️')">❤️</button><button class="btn" onclick="react('🔥')">🔥</button><button class="btn" onclick="react('😂')">😂</button></div>
     </div>
   <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Що подивитись</h2><input class="t" id="wTitle" placeholder="Назва фільму" maxlength="80"><input class="t" id="wUrl" placeholder="Посилання (необов’язково)"><button class="btn" id="wAdd">Додати</button><div id="wList" style="margin-top:10px"></div></div>
   </section>
@@ -294,7 +294,7 @@ function whenYT(cb){
 }
 function killPlayer(){clearInterval(poll);if(PL&&PL.destroy)PL.destroy();PL=null}
 function bindVideo(v){
-  PL={time:()=>v.currentTime,playing:()=>!v.paused,seek:t=>{v.currentTime=t},play:()=>v.play(),pause:()=>v.pause(),destroy:()=>{v.pause()}};
+  PL={el:v,time:()=>v.currentTime,playing:()=>!v.paused,seek:t=>{v.currentTime=t},play:()=>v.play(),pause:()=>v.pause(),destroy:()=>{v.pause()}};
   v.onplay=()=>{if(!remote)send('play',{t:v.currentTime})};
   v.onpause=()=>{if(!remote)send('pause',{t:v.currentTime})};
   v.onseeked=()=>{if(!remote)send('seek',{t:v.currentTime})};
@@ -330,13 +330,18 @@ function initCinema(){
   cch=sb.channel('cinema',{config:{presence:{key:me}}});
   cch.on('presence',{event:'sync'},()=>{const st=cch.presenceState();$('#online').textContent=st[other]?'● '+NAMES[other]+' ONLINE':'○ '+NAMES[other]+' не в кіно'})
    .on('broadcast',{event:'video'},m=>{loadVideo(m.payload.u,false);msg(NAMES[other]+' запустив(-ла) відео.')})
-   .on('broadcast',{event:'file'},m=>msg(NAMES[other]+' обрав(-ла) файл «'+m.payload.n+'». Обери такий самий через кнопку «Файл».'))
+   .on('broadcast',{event:'file'},m=>msg(NAMES[other]+' обрав(-ла) файл «'+m.payload.n+'». Обери такий самий файл або дочекайся трансляції.'))
    .on('broadcast',{event:'play'},m=>applyRemote('play',m.payload.t))
    .on('broadcast',{event:'pause'},m=>applyRemote('pause',m.payload.t))
    .on('broadcast',{event:'seek'},m=>applyRemote('seek',m.payload.t))
    .on('broadcast',{event:'react'},m=>window.localReact(m.payload.e))
    .on('broadcast',{event:'hello'},()=>{if(PL)send('state',{t:PL.time(),playing:PL.playing()})})
    .on('broadcast',{event:'state'},m=>applyRemote(m.payload.playing?'play':'pause',m.payload.t))
+   .on('broadcast',{event:'cast'},()=>{$('#joinCast').style.display='';msg(NAMES[other]+' запустив(-ла) трансляцію. Натисни «Дивитись трансляцію».')})
+   .on('broadcast',{event:'cast-stop'},()=>{$('#joinCast').style.display='none';const v=scr.querySelector('video');if(v&&v.srcObject&&!casting){closePC();scr.innerHTML='<div class="center dim" style="padding:12% 10px">Трансляцію зупинено.</div>'}msg('')})
+   .on('broadcast',{event:'cast-join'},hostOffer)
+   .on('broadcast',{event:'sdp'},m=>onSdp(m.payload))
+   .on('broadcast',{event:'ice'},m=>onIce(m.payload.c))
    .subscribe();
   loadWatch();
 }
@@ -348,9 +353,52 @@ window.onTab=async t=>{
   }else cch.untrack();
 };
 $('#load').onclick=()=>{const u=$('#url').value.trim();if(u)loadVideo(u,true)};
-$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;killPlayer();scr.innerHTML='<video controls playsinline></video>';const v=scr.firstChild;v.src=URL.createObjectURL(f);bindVideo(v);send('file',{n:f.name});msg('Файл відкрито. Партнер має обрати той самий файл.')};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;killPlayer();scr.innerHTML='<video controls playsinline></video>';const v=scr.firstChild;v.src=URL.createObjectURL(f);bindVideo(v);send('file',{n:f.name});msg('Файл відкрито. Натисни «Транслювати» або попроси партнера обрати такий самий файл.')};
 $('#lights').onclick=()=>{const on=document.body.classList.toggle('dark-on');$('#lights').textContent=on?'Увімкнути світло':'Вимкнути світло'};
 window.react=em=>{window.localReact(em);send('react',{e:em})};
+/* ---------- broadcast (WebRTC) ---------- */
+let pc=null,castStream=null,casting=false,iceQ=[];
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}].concat(cfg.turn?[cfg.turn]:[])};
+function closePC(){if(pc){try{pc.close()}catch(e){}pc=null}iceQ=[]}
+function newPC(){
+  closePC();pc=new RTCPeerConnection(ICE);
+  pc.onicecandidate=e=>{if(e.candidate)send('ice',{c:e.candidate})};
+  pc.onconnectionstatechange=()=>{if(!pc)return;if(pc.connectionState==='connected')msg('');if(pc.connectionState==='failed')msg('Не вдалося з’єднатись напряму. Можливо, потрібен TURN-сервер.')};
+  return pc;
+}
+function flushIce(){if(pc)iceQ.splice(0).forEach(c=>pc.addIceCandidate(c).catch(()=>{}))}
+async function onIce(c){if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(c)}catch(e){}}else iceQ.push(c)}
+function startCast(){
+  const v=PL&&PL.el;
+  if(!v){msg('Спершу обери файл кнопкою «Файл».');return}
+  if(!(v.captureStream||v.mozCaptureStream)){msg('Для трансляції потрібен Chrome або Edge на комп’ютері.');return}
+  try{castStream=(v.captureStream||v.mozCaptureStream).call(v)}catch(e){msg('Це відео не можна транслювати. Використай файл з пристрою.');return}
+  casting=true;$('#castBtn').textContent='⏹ Зупинити трансляцію';send('cast');
+  msg('Трансляція запущена. Натисни ▶ на відео, а партнер хай натисне «Дивитись трансляцію».');
+}
+function stopCast(){casting=false;castStream=null;closePC();$('#castBtn').textContent='📡 Транслювати';send('cast-stop');msg('')}
+$('#castBtn').onclick=()=>casting?stopCast():startCast();
+async function hostOffer(){
+  if(!casting||!castStream)return;
+  const go=async()=>{
+    const p=newPC();castStream.getTracks().forEach(t=>p.addTrack(t,castStream));
+    const o=await p.createOffer();await p.setLocalDescription(o);send('sdp',{type:o.type,sdp:o.sdp});
+  };
+  if(castStream.getTracks().length)go();
+  else{msg('Натисни ▶ на відео, щоб почати трансляцію.');const v=PL&&PL.el;if(v)v.addEventListener('playing',go,{once:true})}
+}
+async function onSdp(d){
+  if(d.type==='offer'){
+    const p=newPC();
+    p.ontrack=e=>{const v=scr.querySelector('video');if(v){v.srcObject=e.streams[0];v.play().catch(()=>msg('Натисни на відео, щоб увімкнути.'))}};
+    await p.setRemoteDescription(d);flushIce();
+    const a=await p.createAnswer();await p.setLocalDescription(a);send('sdp',{type:a.type,sdp:a.sdp});
+  }else if(d.type==='answer'&&pc){await pc.setRemoteDescription(d);flushIce()}
+}
+$('#joinCast').onclick=()=>{
+  killPlayer();scr.innerHTML='<video autoplay playsinline></video>';
+  msg('З’єднуємось…');send('cast-join');
+};
 /* watchlist */
 async function loadWatch(){try{WL=await rpc('list_watch')||[];renderWatch()}catch(e){}}
 function renderWatch(){
