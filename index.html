@@ -158,9 +158,10 @@ body.dark-on canvas#fx{opacity:.15}
       <input class="t" id="url" placeholder="https://youtube.com/watch?v=…">
       <div class="row" style="justify-content:flex-start"><button class="btn" id="load">Запустити</button><label class="btn" style="display:inline-block">Файл<input type="file" id="file" accept="video/*" hidden></label><button class="btn" id="lights">Вимкнути світло</button></div>
     </div>
-    <div class="card" id="stage"><div id="screen"></div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="fs">⛶ На весь екран</button><span class="dim" style="font-size:13px">● ONLINE: ти</span><button class="btn" onclick="react('❤️')">❤️</button><button class="btn" onclick="react('🔥')">🔥</button><button class="btn" onclick="react('😂')">😂</button></div>
+    <div class="card" id="stage"><div id="screen"></div><p id="cinMsg" class="dim" style="font-size:13px;margin:8px 0 0"></p>
+      <div class="row" style="margin-top:12px"><button class="btn" id="fs">⛶ На весь екран</button><span class="dim" id="online" style="font-size:13px">○ відкрий кіно, щоб побачити онлайн</span><button class="btn" onclick="react('❤️')">❤️</button><button class="btn" onclick="react('🔥')">🔥</button><button class="btn" onclick="react('😂')">😂</button></div>
     </div>
+  <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Що подивитись</h2><input class="t" id="wTitle" placeholder="Назва фільму" maxlength="80"><input class="t" id="wUrl" placeholder="Посилання (необов’язково)"><button class="btn" id="wAdd">Додати</button><div id="wList" style="margin-top:10px"></div></div>
   </section>
 </div>
 
@@ -190,7 +191,7 @@ async function openApp(){
   if(!me){$('#who').style.display='flex';return}
   $('#who').style.display='none';$('#app').style.display='block';
   if(started)return;started=true;
-  await refresh();loadReasons();
+  await refresh();loadReasons();initCinema();
   ch=sb.channel('room').on('broadcast',{event:'sync'},refresh).subscribe();
   setInterval(refresh,20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
@@ -213,7 +214,7 @@ $('#swap').onclick=()=>{if(!confirm('Змінити профіль?'))return;me=
 if(PIN){sb.rpc('check_pin',{p:PIN}).then(r=>{if(r.data)openApp();else{PIN=null;S.set('pin',null)}}).catch(()=>{$('#lockMsg').textContent='Немає зв’язку. Введи код ще раз.'})}
 
 /* ---------- tabs ---------- */
-window.go=t=>{$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('.tab[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
+window.go=t=>{if(window.onTab)window.onTab(t);$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('.tab[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
 $$('.tab[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
 
 /* ---------- timer ---------- */
@@ -277,18 +278,91 @@ $('#next').onclick=()=>nextReason(false);
 $('#favBtn').onclick=async()=>{if(!cur)return;try{await rpc('toggle_fav',{i:cur.id});cur.is_fav=!cur.is_fav;favBtn();renderFavs()}catch(e){}};
 $('#addR').onclick=async()=>{const v=$('#newR').value.trim();if(!v)return;try{const n=await rpc('add_reason',{t:v});R.push(n);queue.push(n);$('#newR').value=''}catch(e){}};
 
-/* ---------- cinema ---------- */
-const scr=$('#screen');
+/* ---------- cinema (sync) ---------- */
+const scr=$('#screen'),msg=t=>{$('#cinMsg').textContent=t||''};
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let PL=null,cch=null,remote=false,poll=null,WL=[];
 scr.innerHTML='<div class="center dim" style="padding:12% 10px">Тут буде ваше кіно 🍿</div>';
+const send=(event,payload)=>{if(cch)cch.send({type:'broadcast',event,payload:payload||{}})};
+function guard(fn){remote=true;try{fn()}catch(e){}setTimeout(()=>{remote=false},700)}
 function ytId(u){const m=u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);return m&&m[1]}
-$('#load').onclick=()=>{
-  const u=$('#url').value.trim();if(!u)return;
-  const id=ytId(u);
-  if(id)scr.innerHTML='<iframe src="https://www.youtube.com/embed/'+id+'?rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
-  else scr.innerHTML='<video controls playsinline src="'+u.replace(/"/g,'')+'"></video>';
+function whenYT(cb){
+  if(window.YT&&YT.Player)return cb();
+  const q=window._yq=window._yq||[];q.push(cb);
+  if(!window._yl){window._yl=1;const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';document.head.appendChild(t);
+    window.onYouTubeIframeAPIReady=()=>q.splice(0).forEach(f=>f())}
+}
+function killPlayer(){clearInterval(poll);if(PL&&PL.destroy)PL.destroy();PL=null}
+function bindVideo(v){
+  PL={time:()=>v.currentTime,playing:()=>!v.paused,seek:t=>{v.currentTime=t},play:()=>v.play(),pause:()=>v.pause(),destroy:()=>{v.pause()}};
+  v.onplay=()=>{if(!remote)send('play',{t:v.currentTime})};
+  v.onpause=()=>{if(!remote)send('pause',{t:v.currentTime})};
+  v.onseeked=()=>{if(!remote)send('seek',{t:v.currentTime})};
+}
+function loadVideo(u,share){
+  killPlayer();const id=ytId(u);
+  if(id){
+    scr.innerHTML='<div id="ytp"></div>';
+    whenYT(()=>{
+      const pl=new YT.Player('ytp',{videoId:id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onStateChange:e=>{
+        if(remote)return;let t=0;try{t=pl.getCurrentTime()}catch(x){}
+        if(e.data===1)send('play',{t});else if(e.data===2)send('pause',{t})}}});
+      let last=0;
+      PL={time:()=>pl.getCurrentTime(),playing:()=>pl.getPlayerState()===1,seek:t=>pl.seekTo(t,true),play:()=>pl.playVideo(),pause:()=>pl.pauseVideo(),destroy:()=>{try{pl.destroy()}catch(x){}}};
+      poll=setInterval(()=>{try{const t=pl.getCurrentTime();if(!remote&&Math.abs(t-last)>2.5)send('seek',{t});last=t}catch(x){}},800);
+    });
+  }else{
+    scr.innerHTML='<video controls playsinline></video>';const v=scr.firstChild;v.src=u;bindVideo(v);
+  }
+  if(share){send('video',{u});rpc('set_video',{u}).catch(()=>{})}
+}
+function applyRemote(kind,t){
+  if(!PL)return;
+  guard(()=>{
+    if(typeof t==='number'&&Math.abs(PL.time()-t)>1.2)PL.seek(t);
+    if(kind==='play'){const r=PL.play();if(r&&r.catch)r.catch(()=>msg('Натисни ▶, щоб приєднатись: браузер заблокував автозапуск.'))}
+    else if(kind==='pause')PL.pause();
+  });
+}
+function initCinema(){
+  if(cch)return;
+  const other=me==='a'?'b':'a';
+  cch=sb.channel('cinema',{config:{presence:{key:me}}});
+  cch.on('presence',{event:'sync'},()=>{const st=cch.presenceState();$('#online').textContent=st[other]?'● '+NAMES[other]+' ONLINE':'○ '+NAMES[other]+' не в кіно'})
+   .on('broadcast',{event:'video'},m=>{loadVideo(m.payload.u,false);msg(NAMES[other]+' запустив(-ла) відео.')})
+   .on('broadcast',{event:'file'},m=>msg(NAMES[other]+' обрав(-ла) файл «'+m.payload.n+'». Обери такий самий через кнопку «Файл».'))
+   .on('broadcast',{event:'play'},m=>applyRemote('play',m.payload.t))
+   .on('broadcast',{event:'pause'},m=>applyRemote('pause',m.payload.t))
+   .on('broadcast',{event:'seek'},m=>applyRemote('seek',m.payload.t))
+   .on('broadcast',{event:'react'},m=>window.localReact(m.payload.e))
+   .on('broadcast',{event:'hello'},()=>{if(PL)send('state',{t:PL.time(),playing:PL.playing()})})
+   .on('broadcast',{event:'state'},m=>applyRemote(m.payload.playing?'play':'pause',m.payload.t))
+   .subscribe();
+  loadWatch();
+}
+window.onTab=async t=>{
+  if(!cch)return;
+  if(t==='cin'){
+    cch.track({who:me});loadWatch();
+    if(!PL){try{const u=await rpc('get_video');if(u){loadVideo(u,false);setTimeout(()=>send('hello'),2500)}}catch(e){}}
+  }else cch.untrack();
 };
-$('#file').onchange=e=>{const f=e.target.files[0];if(f)scr.innerHTML='<video controls playsinline src="'+URL.createObjectURL(f)+'"></video>'};
+$('#load').onclick=()=>{const u=$('#url').value.trim();if(u)loadVideo(u,true)};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;killPlayer();scr.innerHTML='<video controls playsinline></video>';const v=scr.firstChild;v.src=URL.createObjectURL(f);bindVideo(v);send('file',{n:f.name});msg('Файл відкрито. Партнер має обрати той самий файл.')};
 $('#lights').onclick=()=>{const on=document.body.classList.toggle('dark-on');$('#lights').textContent=on?'Увімкнути світло':'Вимкнути світло'};
+window.react=em=>{window.localReact(em);send('react',{e:em})};
+/* watchlist */
+async function loadWatch(){try{WL=await rpc('list_watch')||[];renderWatch()}catch(e){}}
+function renderWatch(){
+  $('#wList').innerHTML=WL.map(w=>'<div class="fav row" style="justify-content:space-between;flex-wrap:nowrap"><span style="'+(w.is_watched?'opacity:.5;text-decoration:line-through':'')+'">'+esc(w.title)+'</span><span style="white-space:nowrap">'+(w.url?'<button class="btn" data-pl="'+w.id+'">▶</button> ':'')+'<button class="btn" data-ck="'+w.id+'">'+(w.is_watched?'↺':'✓')+'</button></span></div>').join('')||'<p class="dim" style="margin:0">Поки порожньо.</p>';
+}
+$('#wAdd').onclick=async()=>{const t=$('#wTitle').value.trim();if(!t)return;try{await rpc('add_watch',{t,u:$('#wUrl').value.trim()||null,w:me});$('#wTitle').value='';$('#wUrl').value='';loadWatch()}catch(e){}};
+$('#wList').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pl){const w=WL.find(x=>x.id==b.dataset.pl);if(w&&w.url)loadVideo(w.url,true)}
+  if(b.dataset.ck){try{await rpc('toggle_watched',{i:+b.dataset.ck});loadWatch()}catch(x){}}
+};
+
 const stage=$('#stage');
 function setFull(on){
   stage.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
@@ -298,7 +372,7 @@ function setFull(on){
 }
 $('#fs').onclick=()=>setFull(!stage.classList.contains('full'));
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stage.classList.contains('full'))setFull(false)});
-window.react=em=>{for(let i=0;i<5;i++){const e=document.createElement('div');e.className='fl';e.textContent=em;e.style.left=(10+Math.random()*80)+'vw';e.style.animationDelay=i*.12+'s';(document.fullscreenElement||document.body).appendChild(e);setTimeout(()=>e.remove(),3200)}};
+window.localReact=em=>{for(let i=0;i<5;i++){const e=document.createElement('div');e.className='fl';e.textContent=em;e.style.left=(10+Math.random()*80)+'vw';e.style.animationDelay=i*.12+'s';(document.fullscreenElement||document.body).appendChild(e);setTimeout(()=>e.remove(),3200)}};
 
 /* ---------- ion canvas ---------- */
 const cv=$('#fx'),cx=cv.getContext('2d');let W,H,P=[],B=[],mx=-999,my=-999;
