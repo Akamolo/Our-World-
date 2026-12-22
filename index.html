@@ -69,6 +69,10 @@ body.dark-on canvas#fx{opacity:.15}
 #flash{position:fixed;inset:0;background:var(--red);opacity:0;pointer-events:none;z-index:40}
 #flash.go{animation:fl .9s}
 @keyframes fl{0%{opacity:.45}100%{opacity:0}}
+.item{padding:8px 12px;font-size:14px}.item.on{background:var(--red);box-shadow:0 0 15px var(--red)}
+.bubble{position:relative;max-width:92%;background:#160A10;border:1px solid var(--red);border-radius:16px;padding:8px 14px;font-size:14px;box-shadow:0 0 14px rgba(255,23,68,.25);opacity:0;transform:translateY(6px);transition:.3s}
+.bubble.on{opacity:1;transform:none}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:#160A10;border-right:1px solid var(--red);border-bottom:1px solid var(--red);transform:translateX(-50%) rotate(45deg)}
 .fav{padding:8px 0;border-bottom:1px solid rgba(255,23,68,.15);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -118,7 +122,9 @@ body.dark-on canvas#fx{opacity:.15}
 
   <section id="pet">
     <div class="card center">
-      <svg id="dog" viewBox="0 0 200 200" onclick="burst(innerWidth/2,innerHeight/3)" role="img" aria-label="Наш песик"></svg>
+      <h2 id="petName" class="neon-text" style="font-size:20px;margin-bottom:2px"></h2><button class="tab" id="rename">✏️ Перейменувати</button>
+      <div style="min-height:58px;display:flex;align-items:flex-end;justify-content:center;margin-top:6px"><div id="bubble" class="bubble"></div></div>
+      <svg id="dog" viewBox="0 0 200 200" onclick="petTap()" role="img" aria-label="Наш песик"></svg>
       <p id="petMsg" class="dim" style="margin:0 0 12px"></p>
       <button class="btn" id="feed">Погладити</button>
       <div class="row" id="who2" style="margin-top:14px"></div>
@@ -133,6 +139,7 @@ body.dark-on canvas#fx{opacity:.15}
       <p class="dim" style="font-size:12px;margin:6px 0 0" id="moodTxt"></p>
       <p class="dim" style="font-size:12px" id="feedTxt"></p>
     </div>
+  <div class="card"><h2 style="font-size:16px;margin-bottom:4px">Гардероб</h2><p id="wardNote" class="dim" style="font-size:13px;margin:0">Нові предмети відкриваються з рівнями.</p><div id="ward"></div></div>
   </section>
 
   <section id="love">
@@ -177,7 +184,7 @@ const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}c
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
 let me=S.get('me',null);
-let pet={streak:0,best:0,xp:0,sad:false,today:{},tot:{a:0,b:0}},wasBoth=false,inited=false;
+let pet={streak:0,best:0,xp:0,sad:false,today:{},tot:{a:0,b:0},name:'Песик',outfit:{}},wasBoth=false,inited=false,prevLvl=1;
 
 /* ---------- lock + server ---------- */
 const cfg=window.APP_CONFIG||{};
@@ -214,7 +221,7 @@ $('#swap').onclick=()=>{if(!confirm('Змінити профіль?'))return;me=
 if(PIN){sb.rpc('check_pin',{p:PIN}).then(r=>{if(r.data)openApp();else{PIN=null;S.set('pin',null)}}).catch(()=>{$('#lockMsg').textContent='Немає зв’язку. Введи код ще раз.'})}
 
 /* ---------- tabs ---------- */
-window.go=t=>{if(window.onTab)window.onTab(t);$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('.tab[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
+window.go=t=>{if(window.onTab)window.onTab(t);if(t==='pet'&&window.petEnter)window.petEnter();$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('.tab[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
 $$('.tab[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
 
 /* ---------- timer ---------- */
@@ -226,7 +233,7 @@ function tick(){
 tick();setInterval(tick,1000);
 
 /* ---------- dog ---------- */
-function dogSvg(st){
+function dogBase(st){
   const eyes=st==='sad'?'<path d="M72 92q8 6 16 0M112 92q8 6 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>':st==='happy'?'<path d="M72 94q8-10 16 0M112 94q8-10 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>':'<circle cx="80" cy="92" r="6" fill="#fff"/><circle cx="120" cy="92" r="6" fill="#fff"/>';
   const mouth=st==='sad'?'<path d="M88 126q12-10 24 0" stroke="#FF4569" stroke-width="4" fill="none" stroke-linecap="round"/>':'<path d="M86 118q14 18 28 0" stroke="#FF4569" stroke-width="4" fill="#FF1744" stroke-linecap="round"/>';
   const ears=st==='sad'?'<path d="M52 70q-26 30-6 60q12-6 16-30z M148 70q26 30 6 60q-12-6-16-30z" fill="#2a0d16" stroke="#FF1744" stroke-width="3"/>':'<path d="M54 56q-28 4-20 50q18-8 24-34z M146 56q28 4 20 50q-18-8-24-34z" fill="#2a0d16" stroke="#FF1744" stroke-width="3"/>';
@@ -234,8 +241,59 @@ function dogSvg(st){
 }
 
 /* ---------- pet logic ---------- */
+/* ---------- песик розмовляє ---------- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const HAPPY=['Ура, вогник горить! 🔥','Ви обоє мене погладили. Я щасливий! 🥰','Дякую за турботу ❤️','Люблю вас обох!'];
+const THX=['Мррр, дякую! ❤️','Ще-ще! 🐾','Це було приємно 🥰','Гав! Люблю ласку!'];
+const TAPS=['Гав!','*виляє хвостом* 🐾','Ай, це мій носик! 😄','Ще раз? 🐾','Мррр 🥰'];
+let bubT=null,lastSay=0,prevT={a:false,b:false},taps=0,tapT=null;
+const fmt=t=>t.replace(/\{n\}/g,pet.name).replace(/\{o\}/g,NAMES[me==='a'?'b':'a']);
+function say(t,ms){const b=$('#bubble');if(!b)return;b.textContent=fmt(t);b.classList.add('on');clearTimeout(bubT);bubT=setTimeout(()=>b.classList.remove('on'),ms||5000);lastSay=Date.now()}
+function greet(){const h=new Date().getHours();return h>=23||h<5?['Вже пізно... може, спати? 😴']:h<11?['Доброго ранку! ☀️','Ранок — час для ласки!']:h<18?['Привіт! Я скучив 🐾','Гав! Радий вас бачити!']:['Добрий вечір! Як минув день? 🌙','Може, сьогодні кіно? 🍿']}
+function pool(){
+  const t=pet.today,both=t.a&&t.b,h=new Date().getHours(),sad=pet.sad&&pet.streak===0&&!t.a&&!t.b;
+  let p=['Гав!','*виляє хвостом* 🐾','Нюх підказує, що ви чудова пара 💞','Я лише сайт, але люблю вас по-справжньому 😅'];
+  const d=Math.floor((Date.now()-START)/864e5);if(d>0)p.push('Ви разом уже '+d+' днів! 💞');
+  if(pet.streak>1)p.push('Вогник горить '+pet.streak+' днів поспіль 🔥');
+  if(sad)p=p.concat(['Мені сумно... вогник згорів 😢','Почнемо спочатку? Я вірю в вас!']);
+  else if(both)p=p.concat(HAPPY);
+  else if(t[me])p=p.concat(['Чекаю, коли {o} теж мене погладить 👀','Лишилось дочекатись {o} 😊']);
+  else p=p.concat(['Погладиш мене? 🥺','Новий день — час для ласки 🐾','Мій вогник чекає на вас обох 🔥']);
+  if(h>=23||h<5)p.push('Вже пізно... може, спати? 😴');
+  return p;
+}
+window.petTap=()=>{
+  burst(innerWidth/2,innerHeight/3);
+  taps++;clearTimeout(tapT);tapT=setTimeout(()=>{taps=0},3000);
+  say(taps>=5?'Лоскотно! 😂':pick(TAPS),3500);
+};
+window.petEnter=()=>{if(Date.now()-lastSay>10000)setTimeout(()=>say(pick(greet().concat(pool())),6000),400)};
+setInterval(()=>{
+  if(document.hidden||!$('#pet').classList.contains('on')||Date.now()-lastSay<28000)return;
+  if(Math.random()<.7)say(pick(pool()),6000);
+},12000);
+const ART={
+cap:'<path d="M60 64q40-44 80 0z" fill="#FF1744"/><path d="M56 64h88l16 7H56z" fill="#c4002e"/>',
+party:'<path d="M100 12L76 60h48z" fill="#FF4569" stroke="#fff" stroke-width="2"/><circle cx="100" cy="12" r="5" fill="#fff"/>',
+crown:'<path d="M68 60l6-28 13 15 13-22 13 22 13-15 6 28z" fill="#FFD54A" stroke="#FF1744" stroke-width="2"/>',
+glasses:'<circle cx="80" cy="92" r="13" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="3"/><circle cx="120" cy="92" r="13" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="3"/><path d="M93 92h14" stroke="#fff" stroke-width="3"/>',
+shades:'<rect x="62" y="82" width="34" height="20" rx="8" fill="#000" stroke="#FF1744" stroke-width="2"/><rect x="104" y="82" width="34" height="20" rx="8" fill="#000" stroke="#FF1744" stroke-width="2"/><path d="M96 90h8" stroke="#FF1744" stroke-width="3"/>',
+blush:'<circle cx="62" cy="112" r="9" fill="#FF4569" opacity=".55"/><circle cx="138" cy="112" r="9" fill="#FF4569" opacity=".55"/>',
+bow:'<path d="M100 156l-20-11v22zM100 156l20-11v22z" fill="#FF1744"/><circle cx="100" cy="156" r="6" fill="#FF003C"/>',
+scarf:'<path d="M58 146q42 24 84 0v14q-42 24-84 0z" fill="#FF1744"/><path d="M122 158l10 30h-16z" fill="#c4002e"/>',
+collar:'<path d="M60 148q40 22 80 0" stroke="#FFD54A" stroke-width="7" fill="none"/><circle cx="100" cy="166" r="7" fill="#FFD54A"/>'};
+const CAT={hat:[['cap','🧢','Кепка',1],['party','🎉','Святковий ковпак',3],['crown','👑','Корона',6]],face:[['glasses','👓','Окуляри',2],['shades','😎','Темні окуляри',4],['blush','🌸','Рум’янець',5]],neck:[['bow','🎀','Бантик',1],['scarf','🧣','Шарф',3],['collar','🔔','Нашийник',4]]};
+const SL={hat:'Голова',face:'Обличчя',neck:'Шия'};
+function dogSvg(st){const o=pet.outfit||{};return dogBase(st)+['neck','face','hat'].map(k=>o[k]&&ART[o[k]]||'').join('')}
+function renderWard(){
+  const L=lvl().l,o=pet.outfit||{};
+  $('#ward').innerHTML=Object.keys(CAT).map(sl=>'<div class="dim" style="margin:12px 0 6px">'+SL[sl]+'</div><div class="row" style="justify-content:flex-start">'+CAT[sl].map(it=>{const lock=L<it[3];return '<button class="btn item'+(o[sl]===it[0]?' on':'')+'" data-s="'+sl+'" data-i="'+it[0]+'"'+(lock?' disabled':'')+'>'+(lock?'🔒 Рів. '+it[3]:it[1]+' '+it[2])+'</button>'}).join('')+'<button class="btn item" data-s="'+sl+'" data-i="none">Зняти</button></div>').join('');
+}
+const syncPing=()=>{if(ch)ch.send({type:'broadcast',event:'sync',payload:{}})};
+$('#ward').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;try{apply(await rpc('set_outfit',{s:b.dataset.s,i:b.dataset.i}));syncPing();say(pick(['Ого, мені личить! 😎','Стильно, правда?','Дякую за новий образ!']),5000)}catch(x){$('#petMsg').textContent='Не вдалося змінити образ. Спробуй ще раз.'}};
+$('#rename').onclick=async()=>{const n=prompt('Як звати песика?',pet.name);if(n===null)return;const v=n.trim().slice(0,20);if(!v)return;try{apply(await rpc('rename_pet',{n:v}));syncPing();say('{n}! Мені подобається нове ім’я 🥰',5000)}catch(x){$('#petMsg').textContent='Не вдалося змінити ім’я. Спробуй ще раз.'}};
 function lvl(){let l=1,x=pet.xp,need=50;while(x>=need){x-=need;l++;need+=25}return{l,x,need}}
-function apply(d){pet={streak:d.streak,best:d.best,xp:d.xp,sad:d.sad,today:{a:d.a,b:d.b},tot:{a:d.tot_a,b:d.tot_b}};render()}
+function apply(d){pet={streak:d.streak,best:d.best,xp:d.xp,sad:d.sad,today:{a:d.a,b:d.b},tot:{a:d.tot_a,b:d.tot_b},name:d.name||'Песик',outfit:d.outfit||{}};render()}
 async function refresh(){try{apply(await rpc('get_state'))}catch(e){$('#petMsg').textContent='Немає зв’язку. Перевір інтернет.'}}
 function celebrate(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');for(let i=0;i<4;i++)setTimeout(()=>burst(innerWidth*(.2+Math.random()*.6),innerHeight*(.2+Math.random()*.4)),i*150);if(navigator.vibrate)navigator.vibrate(80)}
 function render(){
@@ -250,6 +308,16 @@ function render(){
   $('#feed').disabled=!!t[me];$('#feed').textContent=t[me]?'Ти вже відмітився(-лась)':'Погладити';
   $('#petMsg').textContent=both?'Песик щасливий! Вогник горить.':st==='sad'?'Вогник згорів. Почніть знову сьогодні.':t[me]?'Чекаємо на другого…':'Новий день. Песик чекає.';
   $('#hFlame').textContent='🔥 '+pet.streak;$('#hSub').textContent=both?'Сьогодні ви обоє тут':t[me]?'Чекаємо на другого':'Сьогодні ще не відмічено';
+  $('#petName').textContent=pet.name;renderWard();
+  {const o=me==='a'?'b':'a';
+   if(inited){
+     if(both&&!wasBoth)say([3,7,14,30,50,100].includes(pet.streak)?'Вогник уже '+pet.streak+' днів поспіль! 🔥🔥':pick(HAPPY),7000);
+     else if(t[o]&&!prevT[o]&&!t[me])say('{o} щойно мене погладив(-ла)! Тепер твоя черга 👀',7000);
+     else if(t[me]&&!prevT[me])say(pick(THX),5000);
+   }
+   prevT={a:!!t.a,b:!!t.b};}
+  if(inited&&L.l>prevLvl){celebrate();say('Новий рівень '+L.l+'! Загляни в гардероб 👗',7000);$('#wardNote').textContent='🎉 Новий рівень '+L.l+'! Загляни в гардероб.'}
+  prevLvl=L.l;
   if(both&&!wasBoth&&inited)celebrate();
   wasBoth=both;inited=true;
 }
