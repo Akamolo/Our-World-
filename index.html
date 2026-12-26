@@ -46,7 +46,7 @@ section{display:none}section.on{display:block}
 .timer small{display:block;color:var(--dim);font-size:12px;margin-top:4px}
 .line{height:2px;margin:14px auto 0;width:60%;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:pl 2.5s infinite ease-in-out}
 @keyframes pl{50%{opacity:.25}}
-#dog{width:180px;margin:6px auto;display:block;cursor:pointer;animation:br 3s infinite ease-in-out;filter:drop-shadow(0 0 14px rgba(255,23,68,.6))}
+#dog{width:min(230px,72vw);margin:6px auto;display:block;cursor:pointer;animation:br 3s infinite ease-in-out;filter:drop-shadow(0 0 14px rgba(255,23,68,.6))}
 @keyframes br{50%{transform:scale(1.035) translateY(-3px)}}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:12px}
 .stats b{display:block;font:500 20px Unbounded;color:var(--glow)}
@@ -56,6 +56,7 @@ section{display:none}section.on{display:block}
 .flame{font:500 40px Unbounded}
 #reason{font:500 clamp(18px,4.5vw,24px)/1.5 Unbounded;min-height:130px;display:flex;align-items:center;justify-content:center;transition:opacity .35s,transform .35s}
 #reason.out{opacity:0;transform:scale(.97)}
+#reason.long{font-size:clamp(15px,3.6vw,19px)}
 .pill{display:inline-block;border:1px solid rgba(255,23,68,.4);border-radius:99px;padding:3px 12px;font-size:13px;color:var(--glow)}
 input.t{background:#120B10;border:1px solid rgba(255,23,68,.4);color:#fff;border-radius:12px;padding:11px 14px;font:16px Manrope;width:100%;margin:6px 0;outline:none}
 input.t:focus{border-color:var(--red)}
@@ -69,6 +70,14 @@ body.dark-on canvas#fx{opacity:.15}
 #flash{position:fixed;inset:0;background:var(--red);opacity:0;pointer-events:none;z-index:40}
 #flash.go{animation:fl .9s}
 @keyframes fl{0%{opacity:.45}100%{opacity:0}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.wave{animation:wv 1s infinite ease-in-out}
+@keyframes wv{50%{transform:rotate(-24deg)}}
+.tw{animation:tw 2.4s infinite ease-in-out}
+@keyframes tw{50%{opacity:.15}}
+.zz{animation:zz 2.2s infinite ease-in-out}
+@keyframes zz{50%{transform:translateY(-6px);opacity:.4}}
 .item{padding:8px 12px;font-size:14px}.item.on{background:var(--red);box-shadow:0 0 15px var(--red)}
 .bubble{position:relative;max-width:92%;background:#160A10;border:1px solid var(--red);border-radius:16px;padding:8px 14px;font-size:14px;box-shadow:0 0 14px rgba(255,23,68,.25);opacity:0;transform:translateY(6px);transition:.3s}
 .bubble.on{opacity:1;transform:none}
@@ -98,7 +107,7 @@ body.dark-on canvas#fx{opacity:.15}
     <b class="neon-text">LOVE.exe</b>
     <div class="tabs">
       <button class="tab on" data-t="home">Головна</button>
-      <button class="tab" data-t="pet">Песик</button>
+      <button class="tab" data-t="pet">Малятко</button>
       <button class="tab" data-t="love">Кохання</button>
       <button class="tab" data-t="cin">Кіно</button>
       <button class="tab" id="swap" title="Змінити профіль">⚙</button>
@@ -116,17 +125,17 @@ body.dark-on canvas#fx{opacity:.15}
     <div class="card center">
       <div class="flame" id="hFlame">🔥 0</div>
       <p class="dim" id="hSub" style="margin:6px 0 14px"></p>
-      <button class="btn" onclick="go('pet')">До песика</button>
+      <button class="btn" onclick="go('pet')">До малятка</button>
     </div>
   </section>
 
   <section id="pet">
     <div class="card center">
-      <h2 id="petName" class="neon-text" style="font-size:20px;margin-bottom:2px"></h2><button class="tab" id="rename">✏️ Перейменувати</button>
+      <h2 id="petName" class="neon-text" style="font-size:20px;margin-bottom:2px"></h2><button class="tab" id="rename">✏️ Перейменувати</button><div id="petStage" class="dim" style="font-size:13px;margin-bottom:2px"></div>
       <div style="min-height:58px;display:flex;align-items:flex-end;justify-content:center;margin-top:6px"><div id="bubble" class="bubble"></div></div>
-      <svg id="dog" viewBox="0 0 200 200" onclick="petTap()" role="img" aria-label="Наш песик"></svg>
+      <svg id="dog" viewBox="0 0 200 240" onclick="petTap()" role="img" aria-label="Наше малятко"></svg>
       <p id="petMsg" class="dim" style="margin:0 0 12px"></p>
-      <button class="btn" id="feed">Погладити</button>
+      <button class="btn" id="feed">Обійняти</button>
       <div class="row" id="who2" style="margin-top:14px"></div>
       <div class="stats">
         <div><b id="sStreak">0</b><small>вогник</small></div>
@@ -148,14 +157,16 @@ body.dark-on canvas#fx{opacity:.15}
       <h2 class="neon-text" style="margin:6px 0 14px">Чому я тебе кохаю?</h2>
       <span class="pill" id="rCat"></span>
       <div id="reason"></div>
+      <p id="rCount" class="dim" style="font-size:12px;margin:0 0 10px"></p>
       <div class="row"><button class="btn" id="next">Наступна причина</button><button class="btn" id="favBtn">♡ В обране</button></div>
     </div>
     <div class="card">
       <h2 style="font-size:16px;margin-bottom:8px">Додати свою причину</h2>
       <input class="t" id="newR" placeholder="Те, що ти хочеш їй сказати…" maxlength="160">
-      <button class="btn" id="addR">Додати</button>
+      <button class="btn" id="addR">Додати</button><p id="addMsg" class="dim" style="font-size:13px;margin:8px 0 0"></p>
     </div>
     <div class="card"><h2 style="font-size:16px">Обране</h2><div id="favs"></div></div>
+    <div class="card"><h2 style="font-size:16px">Усі причини</h2><div id="allR"></div></div>
   </section>
 
   <section id="cin">
@@ -184,7 +195,7 @@ const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}c
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
 let me=S.get('me',null);
-let pet={streak:0,best:0,xp:0,sad:false,today:{},tot:{a:0,b:0},name:'Песик',outfit:{}},wasBoth=false,inited=false,prevLvl=1;
+let pet={streak:0,best:0,xp:0,sad:false,today:{},tot:{a:0,b:0},name:'Малятко',outfit:{}},wasBoth=false,inited=false,prevLvl=1,prevStage=0;
 
 /* ---------- lock + server ---------- */
 const cfg=window.APP_CONFIG||{};
@@ -221,7 +232,7 @@ $('#swap').onclick=()=>{if(!confirm('Змінити профіль?'))return;me=
 if(PIN){sb.rpc('check_pin',{p:PIN}).then(r=>{if(r.data)openApp();else{PIN=null;S.set('pin',null)}}).catch(()=>{$('#lockMsg').textContent='Немає зв’язку. Введи код ще раз.'})}
 
 /* ---------- tabs ---------- */
-window.go=t=>{if(window.onTab)window.onTab(t);if(t==='pet'&&window.petEnter)window.petEnter();$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('.tab[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
+window.go=t=>{if(window.onTab)window.onTab(t);if(t==='pet'&&window.petEnter)window.petEnter();if(t==='love'&&window.loveEnter)window.loveEnter();$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('.tab[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
 $$('.tab[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
 
 /* ---------- timer ---------- */
@@ -233,32 +244,30 @@ function tick(){
 tick();setInterval(tick,1000);
 
 /* ---------- dog ---------- */
-function dogBase(st){
-  const eyes=st==='sad'?'<path d="M72 92q8 6 16 0M112 92q8 6 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>':st==='happy'?'<path d="M72 94q8-10 16 0M112 94q8-10 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>':'<circle cx="80" cy="92" r="6" fill="#fff"/><circle cx="120" cy="92" r="6" fill="#fff"/>';
-  const mouth=st==='sad'?'<path d="M88 126q12-10 24 0" stroke="#FF4569" stroke-width="4" fill="none" stroke-linecap="round"/>':'<path d="M86 118q14 18 28 0" stroke="#FF4569" stroke-width="4" fill="#FF1744" stroke-linecap="round"/>';
-  const ears=st==='sad'?'<path d="M52 70q-26 30-6 60q12-6 16-30z M148 70q26 30 6 60q-12-6-16-30z" fill="#2a0d16" stroke="#FF1744" stroke-width="3"/>':'<path d="M54 56q-28 4-20 50q18-8 24-34z M146 56q28 4 20 50q-18-8-24-34z" fill="#2a0d16" stroke="#FF1744" stroke-width="3"/>';
-  return ears+'<ellipse cx="100" cy="102" rx="52" ry="50" fill="#1b0a12" stroke="#FF1744" stroke-width="3"/>'+eyes+'<ellipse cx="100" cy="110" rx="9" ry="6" fill="#FF003C"/>'+mouth+(st==='waiting'?'<text x="150" y="40" font-size="26" fill="#FF4569">?</text>':'')+(st==='happy'?'<text x="146" y="44" font-size="24">❤️</text>':'');
-}
 
 /* ---------- pet logic ---------- */
-/* ---------- песик розмовляє ---------- */
+/* ---------- малятко: розмови ---------- */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const HAPPY=['Ура, вогник горить! 🔥','Ви обоє мене погладили. Я щасливий! 🥰','Дякую за турботу ❤️','Люблю вас обох!'];
-const THX=['Мррр, дякую! ❤️','Ще-ще! 🐾','Це було приємно 🥰','Гав! Люблю ласку!'];
-const TAPS=['Гав!','*виляє хвостом* 🐾','Ай, це мій носик! 😄','Ще раз? 🐾','Мррр 🥰'];
+const HAPPY=['Ура, вогник горить! 🔥','Ви обоє мене обійняли. Я така щаслива! 🥰','Дякую за турботу ❤️','Люблю вас обох!'];
+const THX=['Дякую за обійми! ❤️','Ще-ще! 🤗','Мені так тепло 🥰','Хіхі, люблю обійми!'];
+const TAPS=['Хіхі! 😄','Ой, лоскотно!','Ще раз? 🤗','*усміхається* 🥰'];
+const BY=[['Агу! 👶','Ґа-ґа!','Бу-бу! 🍼','Ма-ма... та-та... ❤️'],['{y}, візьми на ручки! 🤗','Я хочу гуляти!','Ма-ма! Та-то!','Гоп-гоп! Я стрибаю 😄'],['{y}, розкажи казку? 📖','Я намалювала вам сердечко ❤️','А коли ми підемо гуляти?','Дивись, як я вмію танцювати! 💃'],['{y}, у мене сьогодні був класний день!','Можна подивитися кіно разом? 🍿','Я вас дуже люблю ❤️','Давайте влаштуємо вечір кіно?']];
 let bubT=null,lastSay=0,prevT={a:false,b:false},taps=0,tapT=null;
-const fmt=t=>t.replace(/\{n\}/g,pet.name).replace(/\{o\}/g,NAMES[me==='a'?'b':'a']);
+const OTHER=()=>me==='a'?'мама':'тато';
+const YOU=()=>me==='a'?'Тату':'Мамо';
+const HUG=()=>me==='a'?'обійняла':'обійняв';
+const fmt=t=>t.replace(/\{n\}/g,pet.name).replace(/\{o\}/g,OTHER()).replace(/\{O\}/g,OTHER().replace(/^./,c=>c.toUpperCase())).replace(/\{y\}/g,YOU()).replace(/\{h\}/g,HUG());
 function say(t,ms){const b=$('#bubble');if(!b)return;b.textContent=fmt(t);b.classList.add('on');clearTimeout(bubT);bubT=setTimeout(()=>b.classList.remove('on'),ms||5000);lastSay=Date.now()}
-function greet(){const h=new Date().getHours();return h>=23||h<5?['Вже пізно... може, спати? 😴']:h<11?['Доброго ранку! ☀️','Ранок — час для ласки!']:h<18?['Привіт! Я скучив 🐾','Гав! Радий вас бачити!']:['Добрий вечір! Як минув день? 🌙','Може, сьогодні кіно? 🍿']}
+function greet(){const h=new Date().getHours();return h>=23||h<5?['Вже пізно... може, спати? 😴']:h<11?['Доброго ранку! ☀️','Ранок — час для обіймів! 🤗']:h<18?['Привіт, {y}! Я так рада вас бачити! 🥰']:['Добрий вечір! Як минув день? 🌙','Може, сьогодні кіно? 🍿']}
 function pool(){
   const t=pet.today,both=t.a&&t.b,h=new Date().getHours(),sad=pet.sad&&pet.streak===0&&!t.a&&!t.b;
-  let p=['Гав!','*виляє хвостом* 🐾','Нюх підказує, що ви чудова пара 💞','Я лише сайт, але люблю вас по-справжньому 😅'];
+  let p=BY[stageOf(lvl().l)].slice();
   const d=Math.floor((Date.now()-START)/864e5);if(d>0)p.push('Ви разом уже '+d+' днів! 💞');
   if(pet.streak>1)p.push('Вогник горить '+pet.streak+' днів поспіль 🔥');
-  if(sad)p=p.concat(['Мені сумно... вогник згорів 😢','Почнемо спочатку? Я вірю в вас!']);
+  if(sad)p=p.concat(['Мені сумно... вогник згорів 😢','Почнемо спочатку? Я вірю в нас!','Я скучила за обіймами...']);
   else if(both)p=p.concat(HAPPY);
-  else if(t[me])p=p.concat(['Чекаю, коли {o} теж мене погладить 👀','Лишилось дочекатись {o} 😊']);
-  else p=p.concat(['Погладиш мене? 🥺','Новий день — час для ласки 🐾','Мій вогник чекає на вас обох 🔥']);
+  else if(t[me])p=p.concat(['Чекаю, коли {o} теж мене обійме 👀','Лишилось дочекатись, коли {o} мене обійме 😊']);
+  else p=p.concat(['Обіймеш мене? 🥺','Новий день — час для обіймів 🤗','Мій вогник чекає на вас обох 🔥']);
   if(h>=23||h<5)p.push('Вже пізно... може, спати? 😴');
   return p;
 }
@@ -272,32 +281,116 @@ setInterval(()=>{
   if(document.hidden||!$('#pet').classList.contains('on')||Date.now()-lastSay<28000)return;
   if(Math.random()<.7)say(pick(pool()),6000);
 },12000);
-const ART={
-cap:'<path d="M60 64q40-44 80 0z" fill="#FF1744"/><path d="M56 64h88l16 7H56z" fill="#c4002e"/>',
-party:'<path d="M100 12L76 60h48z" fill="#FF4569" stroke="#fff" stroke-width="2"/><circle cx="100" cy="12" r="5" fill="#fff"/>',
-crown:'<path d="M68 60l6-28 13 15 13-22 13 22 13-15 6 28z" fill="#FFD54A" stroke="#FF1744" stroke-width="2"/>',
-glasses:'<circle cx="80" cy="92" r="13" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="3"/><circle cx="120" cy="92" r="13" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="3"/><path d="M93 92h14" stroke="#fff" stroke-width="3"/>',
-shades:'<rect x="62" y="82" width="34" height="20" rx="8" fill="#000" stroke="#FF1744" stroke-width="2"/><rect x="104" y="82" width="34" height="20" rx="8" fill="#000" stroke="#FF1744" stroke-width="2"/><path d="M96 90h8" stroke="#FF1744" stroke-width="3"/>',
-blush:'<circle cx="62" cy="112" r="9" fill="#FF4569" opacity=".55"/><circle cx="138" cy="112" r="9" fill="#FF4569" opacity=".55"/>',
-bow:'<path d="M100 156l-20-11v22zM100 156l20-11v22z" fill="#FF1744"/><circle cx="100" cy="156" r="6" fill="#FF003C"/>',
-scarf:'<path d="M58 146q42 24 84 0v14q-42 24-84 0z" fill="#FF1744"/><path d="M122 158l10 30h-16z" fill="#c4002e"/>',
-collar:'<path d="M60 148q40 22 80 0" stroke="#FFD54A" stroke-width="7" fill="none"/><circle cx="100" cy="166" r="7" fill="#FFD54A"/>'};
-const CAT={hat:[['cap','🧢','Кепка',1],['party','🎉','Святковий ковпак',3],['crown','👑','Корона',6]],face:[['glasses','👓','Окуляри',2],['shades','😎','Темні окуляри',4],['blush','🌸','Рум’янець',5]],neck:[['bow','🎀','Бантик',1],['scarf','🧣','Шарф',3],['collar','🔔','Нашийник',4]]};
-const SL={hat:'Голова',face:'Обличчя',neck:'Шия'};
-function dogSvg(st){const o=pet.outfit||{};return dogBase(st)+['neck','face','hat'].map(k=>o[k]&&ART[o[k]]||'').join('')}
+
+/* ---------- малятко: малюнок ---------- */
+const STAGES=[
+{n:'Немовля',e:'👶',min:1,hx:62,hy:56,cy:98,bh:40,er:9.5,ed:21,hair:0,leg:16},
+{n:'Малючка',e:'🧒',min:4,hx:56,hy:52,cy:90,bh:58,er:8.5,ed:19,hair:1,leg:20},
+{n:'Дитина',e:'👧',min:7,hx:50,hy:47,cy:80,bh:80,er:7.5,ed:17,hair:2,leg:22},
+{n:'Школярка',e:'🎒',min:11,hx:46,hy:44,cy:74,bh:102,er:7,ed:16,hair:3,leg:20}];
+const stageOf=l=>{let s=0;STAGES.forEach((x,i)=>{if(l>=x.min)s=i});return s};
+const HAIR={black:'#2b1b24',brown:'#7a4a33',blonde:'#F2C766',red:'#D9482B',pink:'#FF7AA8',blue:'#5AA8FF'};
+const TOP={red:'#FF1744',pink:'#FF7AA8',blue:'#4F9CFF',green:'#3DD6A0',purple:'#A56BFF',gold:'#FFC83D'};
+function geo(){
+  const S=STAGES[stageOf(lvl().l)],bw=30,t=S.cy+S.hy-8,armLen=Math.min(30,S.bh*0.6);
+  return Object.assign({},S,{bw,t,y0:S.cy-S.hy,ey:S.cy+S.hy*0.2,armLen,hxr:100+bw+16,hyr:t+6+armLen});
+}
+function kidBase(st,g){
+  const o=pet.outfit||{},hair=HAIR[o.hair]||HAIR.brown,dress=TOP[o.top]||TOP.red,skin='#FFE1D3',line='rgba(255,23,68,.75)';
+  const cy=g.cy,hx=g.hx,hy=g.hy,t=g.t,bh=g.bh,bw=g.bw,ey=g.ey,ed=g.ed,er=g.er,hem=t+bh,my=cy+hy*0.58,xl=100-ed,xr=100+ed;
+  let s='<defs><radialGradient id="halo"><stop offset="0" stop-color="#FF1744" stop-opacity=".35"/><stop offset="1" stop-color="#FF1744" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="125" r="104" fill="url(#halo)"/>';
+  s+='<circle class="tw" cx="28" cy="70" r="2.2" fill="#FF4569"/><circle class="tw" style="animation-delay:.8s" cx="176" cy="96" r="1.8" fill="#FF4569"/><circle class="tw" style="animation-delay:1.6s" cx="40" cy="170" r="1.6" fill="#fff"/>';
+  if(g.hair>=1)s+='<ellipse cx="100" cy="'+(cy-4)+'" rx="'+(hx+7)+'" ry="'+(hy+5)+'" fill="'+hair+'"/>';
+  if(g.hair===2)[-1,1].forEach(d=>{s+='<ellipse cx="'+(100+d*(hx+10))+'" cy="'+(cy+22)+'" rx="12" ry="24" fill="'+hair+'"/>'});
+  if(g.hair===3)s+='<path d="M'+(100-hx-9)+' '+cy+'V'+(cy+78)+'Q100 '+(cy+98)+' '+(100+hx+9)+' '+(cy+78)+'V'+cy+'z" fill="'+hair+'"/>';
+  [-1,1].forEach(d=>{s+='<rect x="'+(100+d*11-5)+'" y="'+(hem-4)+'" width="10" height="'+(g.leg+4)+'" rx="5" fill="'+skin+'"/><ellipse cx="'+(100+d*11)+'" cy="'+(hem+g.leg+1)+'" rx="9" ry="5" fill="#2a0d16" stroke="'+line+'"/>'});
+  s+='<path d="M'+(100-bw)+' '+t+'Q100 '+(t-8)+' '+(100+bw)+' '+t+'L'+(100+bw+13)+' '+hem+'Q100 '+(hem+9)+' '+(100-bw-13)+' '+hem+'Z" fill="'+dress+'" stroke="'+line+'" stroke-width="2"/>';
+  s+='<text x="100" y="'+(t+bh*0.52)+'" font-size="'+Math.max(10,bh*0.18)+'" text-anchor="middle" fill="#fff" opacity=".85">♥</text>';
+  const wave=st==='happy'&&!o.hand;
+  [-1,1].forEach(d=>{const x0=100+d*bw,y0=t+6;s+='<g'+(d===1&&wave?' class="wave" style="transform-origin:'+x0+'px '+y0+'px"':'')+'><path d="M'+x0+' '+y0+'Q'+(x0+d*12)+' '+(y0+10)+' '+(x0+d*16)+' '+(y0+g.armLen)+'" stroke="'+skin+'" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="'+(x0+d*16)+'" cy="'+(y0+g.armLen)+'" r="6" fill="'+skin+'"/></g>'});
+  s+='<circle cx="'+(100-hx)+'" cy="'+(cy+4)+'" r="7" fill="'+skin+'" stroke="'+line+'"/><circle cx="'+(100+hx)+'" cy="'+(cy+4)+'" r="7" fill="'+skin+'" stroke="'+line+'"/>';
+  s+='<ellipse cx="100" cy="'+cy+'" rx="'+hx+'" ry="'+hy+'" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>';
+  [-1,1].forEach(d=>{s+='<ellipse cx="'+(100+d*(ed+8))+'" cy="'+(ey+er+8)+'" rx="8" ry="5" fill="#FF7A9A" opacity=".5"/>'});
+  const eye=x=>'<ellipse cx="'+x+'" cy="'+ey+'" rx="'+er*0.95+'" ry="'+er*1.12+'" fill="#fff"/><circle cx="'+x+'" cy="'+(ey+1)+'" r="'+er*0.8+'" fill="#5b2a45"/><circle cx="'+x+'" cy="'+(ey+1)+'" r="'+er*0.45+'" fill="#1a0a12"/><circle cx="'+(x-er*0.3)+'" cy="'+(ey-er*0.3)+'" r="'+er*0.3+'" fill="#fff"/><circle cx="'+(x+er*0.3)+'" cy="'+(ey+er*0.38)+'" r="'+er*0.14+'" fill="#fff"/>';
+  if(st==='happy'){[xl,xr].forEach(x=>{s+='<path d="M'+(x-er)+' '+(ey+2)+'q'+er+' '+(-er*1.3)+' '+(2*er)+' 0" stroke="#2a1520" stroke-width="3" fill="none" stroke-linecap="round"/>'})}
+  else if(st==='sleepy'){[xl,xr].forEach(x=>{s+='<path d="M'+(x-er)+' '+ey+'q'+er+' '+er+' '+(2*er)+' 0" stroke="#2a1520" stroke-width="3" fill="none" stroke-linecap="round"/>'})}
+  else{
+    s+='<g class="eyes">'+eye(xl)+eye(xr)+'</g>';
+    [-1,1].forEach(d=>{s+='<path d="M'+(100+d*ed+d*er*0.95)+' '+(ey-er*0.3)+'l'+(d*5)+' -3" stroke="#1a0a12" stroke-width="2.2" stroke-linecap="round"/>'});
+  }
+  if(st!=='sleepy'&&st!=='happy'){
+    [xl,xr].forEach((x,i)=>{const d=i?1:-1;
+      s+=st==='sad'?'<path d="M'+(x-6)+' '+(ey-er-2+(i?-5:0))+'l12 '+(i?5:-5)+'" stroke="'+hair+'" stroke-width="2.5" fill="none" stroke-linecap="round"/>':'<path d="M'+(x-6)+' '+(ey-er-5)+'q6 -4 12 0" stroke="'+hair+'" stroke-width="2.5" fill="none" stroke-linecap="round"/>'});
+    if(st==='sad')s+='<path d="M'+(xl-2)+' '+(ey+er+3)+'q-3 8 0 12q4 -4 0 -12" fill="#7fc8ff"/>';
+  }
+  s+='<path d="M98 '+(cy+hy*0.34)+'q2 2 4 0" stroke="#d98a7a" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  if(st==='happy')s+='<path d="M92 '+my+'q8 11 16 0z" fill="#c2203f"/>';
+  else if(st==='sad')s+='<path d="M94 '+(my+3)+'q6 -6 12 0" stroke="#c2203f" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  else if(st==='sleepy')s+='<ellipse cx="100" cy="'+(my+2)+'" rx="3" ry="2.5" fill="#c2203f"/>';
+  else s+='<path d="M94 '+my+'q6 5 12 0" stroke="#c2203f" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  if(g.hair===0)s+='<path d="M100 '+(cy-hy+3)+'q-14 -20 6 -22q13 3 -3 15" stroke="'+hair+'" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  else s+='<path d="M'+(100-hx+2)+' '+(cy-4)+'Q'+(100-hx)+' '+(cy-hy-6)+' 100 '+(cy-hy-6)+'Q'+(100+hx)+' '+(cy-hy-6)+' '+(100+hx-2)+' '+(cy-4)+'Q'+(100+hx*.62)+' '+(cy-hy*.5)+' '+(100+hx*.22)+' '+(cy-hy*.62)+'Q100 '+(cy-hy*.28)+' '+(100-hx*.22)+' '+(cy-hy*.62)+'Q'+(100-hx*.62)+' '+(cy-hy*.5)+' '+(100-hx+2)+' '+(cy-4)+'Z" fill="'+hair+'"/>';
+  if(st==='happy')s+='<text x="'+(100+hx+4)+'" y="'+(cy-hy*0.5)+'" font-size="20">❤️</text>';
+  if(st==='sleepy')s+='<text class="zz" x="'+(100+hx-6)+'" y="'+(cy-hy+14)+'" font-size="18" fill="#9fb4ff">z</text><text class="zz" style="animation-delay:.9s" x="'+(100+hx+6)+'" y="'+(cy-hy)+'" font-size="13" fill="#9fb4ff">z</text>';
+  return s;
+}
+const ITEMS={
+hat:{
+ ribbon:g=>{const x=100+g.hx*0.55,y=g.y0+14;return '<path d="M'+x+' '+y+'l-16 -9v18zM'+x+' '+y+'l16 -9v18z" fill="#FF4569"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="#FF003C"/>'},
+ cap:g=>'<path d="M'+(100-g.hx+6)+' '+(g.y0+16)+'Q100 '+(g.y0-24)+' '+(100+g.hx-6)+' '+(g.y0+16)+'Z" fill="#FF1744"/><path d="M'+(100-g.hx+2)+' '+(g.y0+16)+'h'+(2*g.hx-4)+'l12 7h-'+(2*g.hx+20)+'z" fill="#c4002e"/>',
+ headband:g=>{const yy=g.cy-g.hy*0.4,ap=(yy+g.y0-16)/2;return '<path d="M'+(100-g.hx+4)+' '+yy+'Q100 '+(g.y0-16)+' '+(100+g.hx-4)+' '+yy+'" stroke="#FF4569" stroke-width="6" fill="none" stroke-linecap="round"/><text x="100" y="'+(ap+5)+'" font-size="14" text-anchor="middle" fill="#fff">♥</text>'},
+ party:g=>'<path d="M100 '+(g.y0-34)+'L76 '+(g.y0+8)+'H124Z" fill="#FF4569" stroke="#fff" stroke-width="2"/><circle cx="100" cy="'+(g.y0-34)+'" r="5" fill="#fff"/>',
+ flowers:g=>{let s='';const x0=100-g.hx+6,x1=100+g.hx-6,yy=g.cy-g.hy*0.4,yc=g.y0-18;for(let i=0;i<=4;i++){const u=i/4,x=(1-u)*(1-u)*x0+2*(1-u)*u*100+u*u*x1,y=(1-u)*(1-u)*yy+2*(1-u)*u*yc+u*u*yy;s+='<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+(i%2?'#fff':'#FF9EC0')+'"/><circle cx="'+x+'" cy="'+y+'" r="2.4" fill="#FFD54A"/>'}return s},
+ beret:g=>'<ellipse cx="106" cy="'+(g.y0+8)+'" rx="'+g.hx*0.85+'" ry="13" fill="#7a1f3a" transform="rotate(-8 100 '+g.y0+')"/><rect x="101" y="'+(g.y0-8)+'" width="5" height="8" rx="2" fill="#7a1f3a"/>',
+ crown:g=>'<path d="M74 '+(g.y0+10)+'L78 '+(g.y0-14)+'L90 '+(g.y0-2)+'L100 '+(g.y0-20)+'L110 '+(g.y0-2)+'L122 '+(g.y0-14)+'L126 '+(g.y0+10)+'Z" fill="#FFD54A" stroke="#FF1744" stroke-width="2"/>'
+},
+face:{
+ glasses:g=>[-1,1].map(d=>'<circle cx="'+(100+d*g.ed)+'" cy="'+g.ey+'" r="'+(g.er+5)+'" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="2.5"/>').join('')+'<path d="M'+(100-g.ed+g.er+5)+' '+g.ey+'H'+(100+g.ed-g.er-5)+'" stroke="#fff" stroke-width="2.5"/>',
+ shades:g=>[-1,1].map(d=>'<rect x="'+(100+d*g.ed-g.er-6)+'" y="'+(g.ey-g.er-1)+'" width="'+(2*g.er+12)+'" height="'+(2*g.er+2)+'" rx="7" fill="#000" stroke="#FF1744" stroke-width="2"/>').join('')+'<path d="M'+(100-g.ed+g.er+6)+' '+(g.ey-2)+'H'+(100+g.ed-g.er-6)+'" stroke="#FF1744" stroke-width="3"/>',
+ freckles:g=>[-1,1].map(d=>[[-6,0],[0,4],[6,0]].map(p=>'<circle cx="'+(100+d*g.ed*0.6+p[0])+'" cy="'+(g.ey+g.er+3+p[1])+'" r="1.5" fill="#c47a63"/>').join('')).join(''),
+ blush:g=>[-1,1].map(d=>'<text x="'+(100+d*(g.ed+8))+'" y="'+(g.ey+g.er+12)+'" font-size="12" text-anchor="middle" fill="#FF1744">♥</text>').join(''),
+ stars:g=>[-1,1].map(d=>'<text x="'+(100+d*(g.ed+9))+'" y="'+(g.ey+g.er+13)+'" font-size="12" text-anchor="middle" fill="#FFD54A">★</text>').join('')
+},
+neck:{
+ bow:g=>'<path d="M100 '+(g.t+3)+'l-12 -7v14zM100 '+(g.t+3)+'l12 -7v14z" fill="#FF1744"/><circle cx="100" cy="'+(g.t+3)+'" r="4" fill="#FF003C"/>',
+ scarf:g=>'<path d="M'+(100-g.bw)+' '+(g.t-1)+'Q100 '+(g.t+14)+' '+(100+g.bw)+' '+(g.t-1)+'" stroke="#FF1744" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M'+(100+g.bw-8)+' '+(g.t+6)+'l6 22h-12z" fill="#c4002e"/>',
+ collar:g=>'<path d="M'+(100-g.bw+6)+' '+(g.t+2)+'Q100 '+(g.t+22)+' '+(100+g.bw-6)+' '+(g.t+2)+'" stroke="#FFD54A" stroke-width="2.5" fill="none"/><text x="100" y="'+(g.t+20)+'" font-size="12" text-anchor="middle" fill="#FFD54A">♥</text>',
+ pearls:g=>{let s='';for(let i=0;i<=6;i++){const u=i/6,x=(1-u)*(1-u)*(100-g.bw+6)+2*(1-u)*u*100+u*u*(100+g.bw-6),y=(1-u)*(1-u)*(g.t+2)+2*(1-u)*u*(g.t+22)+u*u*(g.t+2);s+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="#fff"/>'}return s}
+},
+hand:{
+ balloon:g=>{const x=g.hxr,y=g.hyr;return '<path d="M'+x+' '+y+'Q'+(x+14)+' '+(y-26)+' '+(x+10)+' '+(y-52)+'" stroke="#ddd" stroke-width="1.5" fill="none"/><ellipse cx="'+(x+10)+'" cy="'+(y-66)+'" rx="14" ry="17" fill="#FF4569" stroke="#fff" stroke-opacity=".5"/><ellipse cx="'+(x+5)+'" cy="'+(y-72)+'" rx="3" ry="5" fill="#fff" opacity=".5"/>'},
+ teddy:g=>{const x=g.hxr,y=g.hyr;return '<circle cx="'+(x-6)+'" cy="'+(y-16)+'" r="4" fill="#B5733C"/><circle cx="'+(x+6)+'" cy="'+(y-16)+'" r="4" fill="#B5733C"/><circle cx="'+x+'" cy="'+(y-8)+'" r="10" fill="#B5733C"/><circle cx="'+x+'" cy="'+(y-5)+'" r="4.5" fill="#E8B88A"/><circle cx="'+(x-3.5)+'" cy="'+(y-10)+'" r="1.4" fill="#2a0d16"/><circle cx="'+(x+3.5)+'" cy="'+(y-10)+'" r="1.4" fill="#2a0d16"/>'},
+ flower:g=>{const x=g.hxr,y=g.hyr;let s='<path d="M'+x+' '+y+'L'+x+' '+(y-26)+'" stroke="#3DD6A0" stroke-width="3"/>';for(let i=0;i<5;i++){const a=i*1.2566;s+='<circle cx="'+(x+Math.cos(a)*5)+'" cy="'+(y-30+Math.sin(a)*5)+'" r="4" fill="#FF9EC0"/>'}return s+'<circle cx="'+x+'" cy="'+(y-30)+'" r="3" fill="#FFD54A"/>'},
+ icecream:g=>{const x=g.hxr,y=g.hyr;return '<path d="M'+(x-7)+' '+(y-14)+'L'+(x+7)+' '+(y-14)+'L'+x+' '+(y+6)+'Z" fill="#D9A066"/><circle cx="'+x+'" cy="'+(y-20)+'" r="9" fill="#FF9EC0"/><circle cx="'+x+'" cy="'+(y-29)+'" r="7" fill="#fff"/>'},
+ wand:g=>{const x=g.hxr,y=g.hyr;return '<path d="M'+x+' '+y+'L'+(x+14)+' '+(y-32)+'" stroke="#FFD54A" stroke-width="3" stroke-linecap="round"/><text x="'+(x+14)+'" y="'+(y-34)+'" font-size="18" text-anchor="middle" fill="#FFD54A">★</text>'}
+}};
+function outfitSvg(g){const o=pet.outfit||{};let s='';['neck','face','hat','hand'].forEach(k=>{const f=o[k]&&ITEMS[k]&&ITEMS[k][o[k]];if(f)s+=f(g)});return s}
+function dogSvg(st){const g=geo();return kidBase(st,g)+outfitSvg(g)}
+const CAT={
+hair:[['black','⚫','Брюнетка',1],['brown','🟤','Каштанове',1],['blonde','🟡','Блонд',2],['red','🟠','Руде',3],['pink','🌸','Рожеве',5],['blue','🔵','Блакитне',7]],
+top:[['red','🔴','Червоне',1],['pink','🌸','Рожеве',1],['blue','🔵','Синє',2],['green','🟢','Зелене',3],['purple','🟣','Фіолетове',5],['gold','🟡','Золоте',8]],
+hat:[['ribbon','🎀','Бантик',1],['cap','🧢','Кепка',1],['headband','💗','Обідок',2],['party','🎉','Святковий ковпак',3],['flowers','🌼','Віночок',4],['beret','🎨','Берет',5],['crown','👑','Корона',6]],
+face:[['glasses','👓','Окуляри',2],['freckles','✨','Веснянки',3],['shades','😎','Темні окуляри',4],['blush','💞','Серденька на щічках',5],['stars','⭐','Зірочки',6]],
+neck:[['bow','🎀','Метелик',1],['scarf','🧣','Шарф',3],['collar','📿','Намисто',4],['pearls','⚪','Перлини',7]],
+hand:[['balloon','🎈','Кулька',2],['teddy','🧸','Ведмедик',3],['flower','🌷','Квітка',4],['icecream','🍦','Морозиво',6],['wand','🪄','Чарівна паличка',8]]};
+const SL={hair:'Волосся',top:'Одяг',hat:'Голова',face:'Обличчя',neck:'Шия',hand:'В руках'};
 function renderWard(){
   const L=lvl().l,o=pet.outfit||{};
   $('#ward').innerHTML=Object.keys(CAT).map(sl=>'<div class="dim" style="margin:12px 0 6px">'+SL[sl]+'</div><div class="row" style="justify-content:flex-start">'+CAT[sl].map(it=>{const lock=L<it[3];return '<button class="btn item'+(o[sl]===it[0]?' on':'')+'" data-s="'+sl+'" data-i="'+it[0]+'"'+(lock?' disabled':'')+'>'+(lock?'🔒 Рів. '+it[3]:it[1]+' '+it[2])+'</button>'}).join('')+'<button class="btn item" data-s="'+sl+'" data-i="none">Зняти</button></div>').join('');
 }
+function errTxt(x){const m=(x&&x.message)||String(x);
+  if(/find the function|schema cache|PGRST202|42883/i.test(m))return 'У Supabase не виконано supabase-pet-update.sql. Запусти його в SQL Editor.';
+  if(/locked/i.test(m))return 'Цей предмет ще закритий: потрібен вищий рівень.';
+  return 'Помилка: '+m}
 const syncPing=()=>{if(ch)ch.send({type:'broadcast',event:'sync',payload:{}})};
-$('#ward').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;try{apply(await rpc('set_outfit',{s:b.dataset.s,i:b.dataset.i}));syncPing();say(pick(['Ого, мені личить! 😎','Стильно, правда?','Дякую за новий образ!']),5000)}catch(x){$('#petMsg').textContent='Не вдалося змінити образ. Спробуй ще раз.'}};
-$('#rename').onclick=async()=>{const n=prompt('Як звати песика?',pet.name);if(n===null)return;const v=n.trim().slice(0,20);if(!v)return;try{apply(await rpc('rename_pet',{n:v}));syncPing();say('{n}! Мені подобається нове ім’я 🥰',5000)}catch(x){$('#petMsg').textContent='Не вдалося змінити ім’я. Спробуй ще раз.'}};
+$('#ward').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;try{apply(await rpc('set_outfit',{s:b.dataset.s,i:b.dataset.i}));syncPing();say(pick(['Ого, мені личить! 😎','Стильно, правда?','Дякую за новий образ!']),5000)}catch(x){$('#petMsg').textContent=errTxt(x)}};
+$('#rename').onclick=async()=>{const n=prompt('Як звати нашу малечу?',pet.name);if(n===null)return;const v=n.trim().slice(0,20);if(!v)return;try{apply(await rpc('rename_pet',{n:v}));syncPing();say('{n}! Мені подобається нове ім’я 🥰',5000)}catch(x){$('#petMsg').textContent=errTxt(x)}};
 function lvl(){let l=1,x=pet.xp,need=50;while(x>=need){x-=need;l++;need+=25}return{l,x,need}}
-function apply(d){pet={streak:d.streak,best:d.best,xp:d.xp,sad:d.sad,today:{a:d.a,b:d.b},tot:{a:d.tot_a,b:d.tot_b},name:d.name||'Песик',outfit:d.outfit||{}};render()}
+function apply(d){pet={streak:d.streak,best:d.best,xp:d.xp,sad:d.sad,today:{a:d.a,b:d.b},tot:{a:d.tot_a,b:d.tot_b},name:d.name||'Малятко',outfit:d.outfit||{}};render()}
 async function refresh(){try{apply(await rpc('get_state'))}catch(e){$('#petMsg').textContent='Немає зв’язку. Перевір інтернет.'}}
 function celebrate(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');for(let i=0;i<4;i++)setTimeout(()=>burst(innerWidth*(.2+Math.random()*.6),innerHeight*(.2+Math.random()*.4)),i*150);if(navigator.vibrate)navigator.vibrate(80)}
 function render(){
-  const t=pet.today,both=t.a&&t.b,st=both?'happy':(pet.sad&&pet.streak===0&&!t.a&&!t.b)?'sad':'waiting';
+  const t=pet.today,both=t.a&&t.b,st=both?'happy':(pet.sad&&pet.streak===0&&!t.a&&!t.b)?'sad':((new Date().getHours()>=23||new Date().getHours()<6)?'sleepy':'waiting');
   $('#dog').innerHTML=dogSvg(st);
   $('#sStreak').textContent=pet.streak;$('#sBest').textContent=pet.best;
   const L=lvl();$('#sLvl').textContent=L.l;$('#xpBar').style.width=L.x/L.need*100+'%';$('#xpTxt').textContent='XP '+L.x+' / '+L.need;
@@ -305,18 +398,22 @@ function render(){
   $('#moodBar').style.width=mood+'%';$('#moodTxt').textContent='Настрій '+mood+'%';
   $('#feedTxt').textContent='Усього: '+(pet.tot.a+pet.tot.b)+' · Він '+pet.tot.a+' · Вона '+pet.tot.b;
   $('#who2').innerHTML=['a','b'].map(k=>'<span class="pill">'+NAMES[k]+' '+(t[k]?'✓':'…')+'</span>').join('');
-  $('#feed').disabled=!!t[me];$('#feed').textContent=t[me]?'Ти вже відмітився(-лась)':'Погладити';
-  $('#petMsg').textContent=both?'Песик щасливий! Вогник горить.':st==='sad'?'Вогник згорів. Почніть знову сьогодні.':t[me]?'Чекаємо на другого…':'Новий день. Песик чекає.';
+  $('#feed').disabled=!!t[me];$('#feed').textContent=t[me]?'Ти вже відмітився(-лась)':'Обійняти';
+  $('#petMsg').textContent=both?pet.name+' щаслива! Вогник горить.':st==='sad'?'Вогник згорів. Почніть знову сьогодні.':st==='sleepy'?pet.name+' солодко спить... 💤':t[me]?'Чекаємо на другого…':'Новий день. '+pet.name+' чекає на обійми.';
   $('#hFlame').textContent='🔥 '+pet.streak;$('#hSub').textContent=both?'Сьогодні ви обоє тут':t[me]?'Чекаємо на другого':'Сьогодні ще не відмічено';
   $('#petName').textContent=pet.name;renderWard();
   {const o=me==='a'?'b':'a';
    if(inited){
      if(both&&!wasBoth)say([3,7,14,30,50,100].includes(pet.streak)?'Вогник уже '+pet.streak+' днів поспіль! 🔥🔥':pick(HAPPY),7000);
-     else if(t[o]&&!prevT[o]&&!t[me])say('{o} щойно мене погладив(-ла)! Тепер твоя черга 👀',7000);
+     else if(t[o]&&!prevT[o]&&!t[me])say('{O} щойно мене {h}! Тепер твоя черга 👀',7000);
      else if(t[me]&&!prevT[me])say(pick(THX),5000);
    }
    prevT={a:!!t.a,b:!!t.b};}
   if(inited&&L.l>prevLvl){celebrate();say('Новий рівень '+L.l+'! Загляни в гардероб 👗',7000);$('#wardNote').textContent='🎉 Новий рівень '+L.l+'! Загляни в гардероб.'}
+  const stg=stageOf(L.l);
+  if(inited&&stg>prevStage){celebrate();say('Я виросла! Тепер я '+STAGES[stg].n.toLowerCase()+' 🎉',8000)}
+  prevStage=stg;
+  const nx=STAGES[stg+1];$('#petStage').textContent=STAGES[stg].e+' '+STAGES[stg].n+' · рівень '+L.l+(nx?' · підросту на рівні '+nx.min:'');
   prevLvl=L.l;
   if(both&&!wasBoth&&inited)celebrate();
   wasBoth=both;inited=true;
@@ -328,23 +425,53 @@ $('#feed').onclick=async e=>{
 };
 
 /* ---------- reasons ---------- */
-let R=[],queue=[],cur=null;
+let R=[],queue=[],cur=null,lastId=null,typeT=null,outT=null;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-async function loadReasons(){try{R=await rpc('list_reasons')||[]}catch(e){R=[]}if(!R.length)return;queue=shuffle(R);nextReason(true);renderFavs()}
-function nextReason(first){
-  if(!R.length)return;
-  if(!queue.length)queue=shuffle(R);
-  const n=queue.pop(),el=$('#reason');
-  const show=()=>{cur=n;$('#rCat').textContent=n.category;el.textContent='';let i=0;const txt=n.body;el.classList.remove('out');
-    const iv=setInterval(()=>{el.textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(iv)},22);
-    const r=el.getBoundingClientRect();if(!first)burst(r.left+r.width/2,r.top+r.height/2,18);favBtn()};
-  if(first)show();else{el.classList.add('out');setTimeout(show,350)}
+function refill(){
+  queue=shuffle(R);
+  if(queue.length>1&&queue[queue.length-1].id===lastId){const k=Math.floor(Math.random()*(queue.length-1));[queue[queue.length-1],queue[k]]=[queue[k],queue[queue.length-1]]}
 }
+async function loadReasons(){try{R=await rpc('list_reasons')||[]}catch(e){R=[]}if(!R.length)return;refill();nextReason(true);renderAll()}
+function showReason(n,first){
+  const el=$('#reason');
+  const draw=()=>{
+    cur=n;lastId=n.id;$('#rCat').textContent=n.category;
+    $('#rCount').textContent='Причина '+(R.findIndex(x=>x.id===n.id)+1)+' з '+R.length;
+    const txt=n.body;el.classList.toggle('long',txt.length>70);el.classList.remove('out');
+    clearInterval(typeT);el.textContent='';let i=0;
+    typeT=setInterval(()=>{el.textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(typeT)},22);
+    if(!first){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,18)}
+    favBtn();
+  };
+  if(first)draw();else{clearInterval(typeT);clearTimeout(outT);el.classList.add('out');outT=setTimeout(draw,350)}
+}
+function nextReason(first){if(!R.length)return;if(!queue.length)refill();showReason(queue.pop(),first)}
 function favBtn(){if(cur)$('#favBtn').textContent=cur.is_fav?'♥ В обраному':'♡ В обране'}
-function renderFavs(){const f=R.filter(x=>x.is_fav);$('#favs').innerHTML=f.length?f.map(x=>'<div class="fav">'+x.body.replace(/</g,'&lt;')+'</div>').join(''):'<p class="dim" style="margin:0">Поки порожньо. Натисни ♡ під причиною.</p>'}
+function renderFavs(){const f=R.filter(x=>x.is_fav);$('#favs').innerHTML=f.length?f.map(x=>'<div class="fav">'+esc(x.body)+'</div>').join(''):'<p class="dim" style="margin:0">Поки порожньо. Натисни ♡ під причиною.</p>'}
+function renderList(){
+  $('#allR').innerHTML=R.slice().reverse().map(x=>'<div class="fav row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>'+esc(x.body)+'<br><small class="dim">'+esc(x.category)+'</small></span><span style="white-space:nowrap"><button class="btn item" data-show="'+x.id+'">▶</button> <button class="btn item" data-fav="'+x.id+'">'+(x.is_fav?'♥':'♡')+'</button></span></div>').join('');
+}
+function renderAll(){renderFavs();renderList()}
+async function toggleFav(n){try{await rpc('toggle_fav',{i:n.id});n.is_fav=!n.is_fav;favBtn();renderAll()}catch(e){}}
 $('#next').onclick=()=>nextReason(false);
-$('#favBtn').onclick=async()=>{if(!cur)return;try{await rpc('toggle_fav',{i:cur.id});cur.is_fav=!cur.is_fav;favBtn();renderFavs()}catch(e){}};
-$('#addR').onclick=async()=>{const v=$('#newR').value.trim();if(!v)return;try{const n=await rpc('add_reason',{t:v});R.push(n);queue.push(n);$('#newR').value=''}catch(e){}};
+$('#favBtn').onclick=()=>{if(cur)toggleFav(cur)};
+$('#allR').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.show){const n=R.find(x=>x.id==b.dataset.show);if(n){showReason(n,false);window.scrollTo({top:0,behavior:'smooth'})}}
+  if(b.dataset.fav){const n=R.find(x=>x.id==b.dataset.fav);if(n)await toggleFav(n)}
+};
+$('#addR').onclick=async()=>{
+  const v=$('#newR').value.trim();if(!v)return;
+  const btn=$('#addR');btn.disabled=true;
+  try{
+    const n=await rpc('add_reason',{t:v});R.push(n);queue=queue.filter(x=>x.id!==n.id);
+    $('#newR').value='';renderAll();showReason(n,false);
+    $('#addMsg').textContent='Додано ✓ Вона вже зверху.';window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(()=>{$('#addMsg').textContent=''},4000);
+  }catch(e){$('#addMsg').textContent='Не вдалося додати: '+((e&&e.message)||e)}
+  btn.disabled=false;
+};
+window.loveEnter=async()=>{try{const x=await rpc('list_reasons');if(x&&x.length!==R.length){R=x;renderAll()}}catch(e){}};
 
 /* ---------- cinema (sync) ---------- */
 const scr=$('#screen'),msg=t=>{$('#cinMsg').textContent=t||''};
